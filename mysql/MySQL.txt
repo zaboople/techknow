@@ -55,6 +55,44 @@ show grants for bob @ '%';
     where sizeMB > 100
    order by SizeMB desc;
 
+## Real deal row sizes, sans off-page storage.
+SELECT @@innodb_page_size;
+SELECT  c.TABLE_SCHEMA, c.TABLE_NAME, t.row_format, t.table_collation,
+        SUM(
+            CASE
+                -- TEXT and BLOB types always store a 20-byte pointer inline
+                WHEN c.DATA_TYPE IN ('tinytext', 'text', 'mediumtext', 'longtext', 'tinyblob', 'blob', 'mediumblob', 'longblob') THEN 20
+                -- VARCHARs that cross 255 bytes (not characters!) get pushed off-page, leaving a 20-byte pointer
+                WHEN c.DATA_TYPE = 'varchar' AND (c.CHARACTER_MAXIMUM_LENGTH * COALESCE(cs.MAXLEN, 1)) > 255 THEN 20
+                -- Small VARCHARs stay inline. Weight = (Chars * Character Set Max Byte Length) + 2 bytes overhead
+                WHEN c.DATA_TYPE = 'varchar' AND (c.CHARACTER_MAXIMUM_LENGTH * COALESCE(cs.MAXLEN, 1)) <= 255
+                    THEN (c.CHARACTER_MAXIMUM_LENGTH * COALESCE(cs.MAXLEN, 1)) + 2
+                -- CHAR fields stay inline. Weight = Chars * Character Set Max Byte Length
+                WHEN c.DATA_TYPE = 'char' THEN (c.CHARACTER_MAXIMUM_LENGTH * COALESCE(cs.MAXLEN, 1))
+                -- Fixed-size numeric and date types stay completely inline
+                WHEN c.DATA_TYPE = 'bigint' THEN 8
+                WHEN c.DATA_TYPE IN ('int', 'integer') THEN 4
+                WHEN c.DATA_TYPE = 'mediumint' THEN 3
+                WHEN c.DATA_TYPE = 'smallint' THEN 2
+                WHEN c.DATA_TYPE = 'tinyint' THEN 1
+                WHEN c.DATA_TYPE IN ('datetime', 'timestamp') THEN 5
+                WHEN c.DATA_TYPE IN ('date', 'time') THEN 3
+                ELSE 8
+            END
+        ) AS byte_footprint,
+        COUNT(c.COLUMN_NAME) AS 'Total Columns'
+    FROM information_schema.COLUMNS c
+    JOIN information_schema.TABLES t
+        ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
+        AND c.TABLE_NAME = t.TABLE_NAME
+    LEFT JOIN information_schema.CHARACTER_SETS cs
+        ON c.CHARACTER_SET_NAME = cs.CHARACTER_SET_NAME
+    WHERE t.ENGINE = 'InnoDB'
+        AND c.TABLE_SCHEMA NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys')
+    GROUP BY c.TABLE_SCHEMA, c.TABLE_NAME
+    ORDER BY byte_footprint DESC;
+
+
 # Schemas
 select * from information_schema.SCHEMATA order by schema_name;
 
@@ -92,3 +130,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, LOCK TABLES ON `y
 # FORMAT DATE
 ## yyyymmdd.hhmmss.microseconds
 date_format(spr.resultDate, '%Y%m%d.%H%i%s.%f') as toMicroDate,
+
+

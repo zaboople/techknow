@@ -12,3 +12,12 @@ so I am going to yank everything with a "remote_user" JSON field
 
 # Logger name
 @logger.name:com.finkle.doo.WubClass
+
+# Custom fields
+Custom fields always need an "@" in front
+
+# Can't seem to query for it?
+message:"foo bar foo"
+
+# The power of OR
+message:("[dd-remote-config]" OR "[dd-trace-processor]" OR "[dd-data-streams-monitor]")

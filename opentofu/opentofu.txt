@@ -1,0 +1,4 @@
+# This generates .terraform & .terraform.lock.hcl lock files that you may need to clean up.
+tofu init -backend=false
+tofu validate
+

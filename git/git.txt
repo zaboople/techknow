@@ -1,11 +1,57 @@
-https://github.com/blog/2019-how-to-undo-almost-anything-with-git
-http://ohshitgit.com/
+-------------------------------------------------
 
 # CREATE A NEW REPO:
 git init
 
 # Get git debugging:
 export GIT_TRACE=1
+
+#SSH
+##  Get off of https!
+git remote set-url origin git@github.com:zaboople/klonk.git
+##  Generate your public/private key
+ssh -T git@github.com
+##  Upload your public key to github.com, all of it
+##  Don't worry about starting ssh-agent - stupid.
+##  Verify with
+git remote -v
+
+# CHECKOUT:
+## Make a branch and switch to it
+git checkout -b branchname
+## Switch to a branch:
+git checkout branchname
+## Checkout a repo:
+## Be careful, your umask should at least allow u+rwx, esp. x
+git clone git@github.com:civitaslearning/dataplatform.git
+
+# PULL:
+## Get up to date with master branch:
+git pull origin master
+
+-------------------------------------------------
+
+# GIT BRANCH
+## if `git branch` tries to use less, do this:
+git config --global pager.branch false
+git branch # should behave now
+## WHAT branch am I on?
+git branch
+## WHAT other branches are there remotely?
+git branch -r
+## !! DELETE a branch:
+git branch -d branchname
+## !! DELETE a branch remotely:
+git push origin --delete <branch>
+
+## Clean up local copies of branches doesn't work
+git remote prune origin
+## That doesn't work, maybe try this doesn't work
+git fetch --prune
+## When that doesn't work (this probably won't work either):
+git branch --merged master | grep g 'master$' | xargs git branch -d
+
+-------------------------------------------------
 
 # DIFF
 ## Keys when navigating diff on mac
@@ -36,153 +82,45 @@ git diff --color=always
 ## Diff this branch against unknown "whatever came before"
 ## Notice the tilde:
 git diff <hash>~ <hash>
+## What commits will be reported when I do my PR?
+git checkout master
+git log ..my-branch-name
 
-# PULL:
-# Get up to date with master branch:
-git pull origin master
-
-# PUSH:
-# Push over ssh:
-git remote add origin git@github.com:username/Hello-World.git
-# Push over http:
-git remote add origin https://github.com/username/Hello-World.git
-# When you try to push over ssh and it fights you
-git remote rm origin
-git remote add origin git@github.com:<user>/<repo>.git
-# And it my fight you some more
-git push --set-upstream origin master
-#
-# Note: Github says you can push a new repo, but they're lying.
-# You have to create the repo on github first, and then push your
-# local repo on top of it.
+-------------------------------------------------
 
 # ADD CHANGES
 git add .
 git add --all
 #The latter version seems to pick up deletes better.
 
-# GIT BRANCH
-# if `git branch` tries to use less, do this:
-git config --global pager.branch false
-git branch # should behave now
-
+-------------------------------------------------
 
 # COMMIT
 git commit -m 'first commit'
-# Force a commit so you can bump things like PR builders
+## Force a commit so you can bump things like PR builders
 git commit -m 'bumping' --allow-empty
-# Read commit message from stdin (can also use a file instead of -)
+## Read commit message from stdin (can also use a file instead of -)
 cat myfile | git commit -F -
 
-
-# WHAT branch am I on?
-git branch
-# WHAT other branches are there remotely?
-git branch -r
-
-# CHECKOUT:
-# Make a branch and switch to it
-git checkout -b branchname
-# Switch to a branch:
-git checkout branchname
-# Checkout a repo:
-#Be careful, your umask should at least allow u+rwx, esp. x
-git clone git@github.com:civitaslearning/dataplatform.git
-
-
-# PUSH a branch
-git push --set-upstream origin branchname
-# Well once it knows that, push to master:
-git push origin master
-
-
+-------------------------------------------------
 
 # MERGE
-# To merge a ***remote*** branch into yours do this. Note how we use
-# "origin/" to specify the remote branch:
+## To merge a ***remote*** branch into yours do this. Note how we use
+## "origin/" to specify the remote branch:
 git merge origin/<branchname>
-# Other ways:
+## Other ways:
 git checkout targetbranch
 git pull
 git merge -m 'Merged sourcebranch into targetbranch' sourcebranch
-#... deal with conflicts, which will be individual commits. git add will automatically conclude you've resolved conflict
+##... deal with conflicts, which will be individual commits. git add will automatically conclude you've resolved conflict
 git push --set-upstream origin targetbranch
-
-# !! DELETE a branch:
-git branch -d branchname
-# !! DELETE a branch remotely:
-git push origin --delete <branch>
-
-# Clean up local copies of branches doesn't work
-git remote prune origin
-# That doesn't work, maybe try this doesn't work
-git fetch --prune
-# When that doesn't work (this probably won't work either):
-git branch --merged master | grep g 'master$' | xargs git branch -d
-
-
-# HELP!!!! UNDO!!!!
-
-## Get rid of bad merge before pushing - use commit-hash from last known good one.
-git reset --hard <commit-hash>
-
-## Undo commits, merges, when you haven't pushed yet:
-## Here we're resetting master back to our remote "origin"
-git reset --hard origin/master
-
-## !! UNDO whatever uncommitted crap I left around
-git reset --hard HEAD
-
-## Undo not-committed-yet delete
-## 1. Git it out of the temp/working/purgatory thing
-git reset HEAD <filename>
-## 2. Get it from the repo
-git checkout -- <filename>
-
-## Undo - rollback to a previous hash and dissapear everything after:
-git reset c100f9d07fa43b91c7a35edc2d122231dfec9ea1 --soft
 
 # Abort merge
 git merge --abort
 
-# Revert a commit by undoing it with a new commit:
-git revert <hash>
+-------------------------------------------------
 
-# Revert a merge post push:
-git revert -m 1 <merge-commit-hash>
-git push
-
-
-# COLORS edit your ~/.gitconfig
-[color]
-  ui = auto
-[color "branch"]
-  current = yellow reverse
-  local = yellow
-  remote = green
-[color "diff"]
-  meta = yellow bold
-  frag = magenta bold
-  old = red bold
-  new = green bold
-[color "status"]
-  added = yellow
-  changed = green
-  untracked = cyan
-
-
-#SSH
-#  Get off of https!
-    get remote -v
-#  Generate your public/private key
-#  Upload your public key to github.com, all of it
-#  Don't worry about starting ssh-agent. stupid.
-#  Verify with
-ssh -T git@github.com
- git remote set-url origin git@github.com:zaboople/klonk.git
-
-
-# SQUASH
+# SQUASH MERGE
 # This is for when your stupid coworkers say you have too many commit messages and
 # want them to go away. You can make smush the whole shebang into one as follows:
 # Make the refreshing new branch:
@@ -205,11 +143,64 @@ git rebase --interactive HEAD~100
 # Or you can try doing a rebase against
 git rebase --interactive jumblything
 
+-------------------------------------------------
 
-# What commits will be reported when I do my PR?
-git checkout master
-git log ..my-branch-name
+# PUSH a branch
+git push --set-upstream origin branchname
+# Well once it knows that, push to master:
+git push origin master
 
+# Push over ssh:
+git remote add origin git@github.com:username/Hello-World.git
+# Push over http:
+git remote add origin https://github.com/username/Hello-World.git
+# When you try to push over ssh and it fights you
+git remote rm origin
+git remote add origin git@github.com:<user>/<repo>.git
+# And it my fight you some more
+git push --set-upstream origin master
+#
+# Note: Github says you can push a new repo, but they're lying.
+# You have to create the repo on github first, and then push your
+# local repo on top of it.
+
+-------------------------------------------------
+
+# HELP!!!! UNDO!!!!
+## Help with undoing:
+https://github.com/blog/2019-how-to-undo-almost-anything-with-git
+http://ohshitgit.com/
+
+## Get rid of bad merge before pushing - use commit-hash from last known good one.
+git reset --hard <commit-hash>
+
+## Undo commits, merges, when you haven't pushed yet:
+## Here we're resetting master back to our remote "origin"
+git reset --hard origin/master
+
+## !! UNDO whatever uncommitted crap I left around
+git reset --hard HEAD
+
+## Undo not-committed-yet delete
+## 1. Git it out of the temp/working/purgatory thing
+git reset HEAD <filename>
+## 2. Get it from the repo
+git checkout -- <filename>
+
+## Undo - rollback to a previous hash and dissapear everything after:
+git reset c100f9d07fa43b91c7a35edc2d122231dfec9ea1 --soft
+
+## Revert a commit by undoing it with a new commit:
+git revert <hash>
+
+## Revert a merge post push:
+git revert -m 1 <merge-commit-hash>
+git push
+
+## Abort merge
+git merge --abort
+
+-------------------------------------------------
 
 # STASH
 # This is an excellent way to park changes so you can move them onto a different branch:
@@ -217,6 +208,8 @@ git stash save
 git checkout <branch>
 git stash pop
 
+
+-------------------------------------------------
 
 # TAGS
 # Make tag
@@ -230,6 +223,7 @@ git push --delete origin 'pre-microservice-device-time-series'
 ################
 # ETC ETC ETC: #
 ################
+
 # Proxying to git:
 #   Add this to your ~/.ssh/config, where 194.etc is the host/port i'm proxying through:
 ProxyCommand /usr/bin/nc -X connect -x 194.145.60.1:9400 %h %p
@@ -252,3 +246,21 @@ ssh://git@ssh.github.com:443/user/repo.git
 #    error: cannot lock ref 'refs/remotes/origin/blah': is at 7ab80044... but expected f461c89c...
 # Magical housekeeping fun call fixes it:
 git gc --prune=now
+
+# COLORS edit your ~/.gitconfig
+[color]
+  ui = auto
+[color "branch"]
+  current = yellow reverse
+  local = yellow
+  remote = green
+[color "diff"]
+  meta = yellow bold
+  frag = magenta bold
+  old = red bold
+  new = green bold
+[color "status"]
+  added = yellow
+  changed = green
+  untracked = cyan
+
